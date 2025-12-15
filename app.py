@@ -3,7 +3,9 @@ import os
 from dotenv import load_dotenv
 
 # --- RAG PIPELINE IMPORTS ---
+from langchain_groq import ChatGroq
 from langchain_core.documents import Document
+from langchain_core.prompts import PromptTemplate
 from langchain_text_splitters import RecursiveCharacterTextSplitter, CharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader, TextLoader, Docx2txtLoader, UnstructuredFileLoader
 from langchain_community.embeddings import HuggingFaceEmbeddings
@@ -63,7 +65,7 @@ def process_document(file_path):
     docs = load_document(file_path)
     
     # 2. Split (Using Recursive for better context)
-    splitter = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=50)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     chunks = splitter.split_documents(docs)
     
     # 3. Create Vector Store
@@ -82,12 +84,37 @@ def process_document(file_path):
 def build_qa_chain(vectordb):
     llm = load_llm()
     
-    retriever = vectordb.as_retriever(search_kwargs={"k": 3})
+    # Increased 'k' to 5 to give the bot more info to work with
+    retriever = vectordb.as_retriever(search_kwargs={"k": 5})
     
+    # --- CUSTOM PROMPT TEMPLATE ---
+    custom_template = """You are a precise and helpful assistant. 
+    Use the context provided below to answer the question.
+    
+    IMPORTANT RULES:
+    1. Answer ONLY based on the context below.
+    2. If the answer is not in the context, say "I cannot find that information in the document."
+    3. Keep the answer concise and clear.
+
+    Context:
+    {context}
+
+    Question: {question}
+
+    Helpful Answer:"""
+
+    PROMPT = PromptTemplate(
+        template=custom_template, 
+        input_variables=["context", "question"]
+    )
+
+    # --- BUILD CHAIN ---
     qa_chain = ConversationalRetrievalChain.from_llm(
         llm=llm,
         retriever=retriever,
-        return_source_documents=True
+        return_source_documents=True,
+        # This is where we inject our strict rules
+        combine_docs_chain_kwargs={"prompt": PROMPT}
     )
     return qa_chain
 
