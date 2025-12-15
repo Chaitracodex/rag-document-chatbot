@@ -1,0 +1,19 @@
+# Python System Files
+__pycache__/
+*.py[cod]
+
+# Environment Variables (NEVER upload this!)
+.env
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# RAG & Database Files (Too big for GitHub)
+chroma_db/
+temp_doc/
+
+# IDE Settings
+.vscode/
+.idea/

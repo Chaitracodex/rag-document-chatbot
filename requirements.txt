@@ -1,0 +1,12 @@
+streamlit
+langchain
+langchain-community
+lanchain-core
+chromadb
+python-dotenv
+pypdf
+docx2txt
+sentence-transformers
+transformers
+torch
+accelerate
